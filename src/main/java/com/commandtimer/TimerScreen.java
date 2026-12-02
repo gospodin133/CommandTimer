@@ -75,4 +75,79 @@ public class CommandTimerClient implements ClientModInitializer {
         while (it.hasNext()) {
             TimerTask t = it.next();
             t.ticksLeft--;
-            if 
+            if (t.ticksLeft > 0) {
+                continue;
+            }
+            send(handler, t.text);
+            if (t.repeat) {
+                t.ticksLeft = t.intervalTicks;
+            } else {
+                it.remove();
+                changed = true;
+            }
+        }
+        if (changed) {
+            save();
+        }
+    }
+
+    private static void send(ClientPlayNetworkHandler handler, String text) {
+        if (text.startsWith("/")) {
+            handler.sendChatCommand(text.substring(1));
+        } else {
+            handler.sendChatMessage(text);
+        }
+    }
+
+    public static String formatTime(int ticks) {
+        int s = Math.max(0, (ticks + 19) / 20);
+        int h = s / 3600;
+        int m = (s % 3600) / 60;
+        int sec = s % 60;
+        if (h > 0) {
+            return String.format("%d:%02d:%02d", h, m, sec);
+        }
+        return String.format("%d:%02d", m, sec);
+    }
+
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("commandtimer.json");
+    }
+
+    public static void save() {
+        try {
+            Files.writeString(file(), GSON.toJson(TASKS), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            LOGGER.warn("Не удалось сохранить задачи", e);
+        }
+    }
+
+    private static void load() {
+        Path f = file();
+        if (!Files.exists(f)) {
+            return;
+        }
+        try {
+            List<TimerTask> loaded = GSON.fromJson(
+                    Files.readString(f, StandardCharsets.UTF_8),
+                    new TypeToken<List<TimerTask>>() {}.getType());
+            if (loaded == null) {
+                return;
+            }
+            for (TimerTask t : loaded) {
+                if (t == null || t.text == null || t.intervalTicks < 20) {
+                    continue;
+                }
+                if (t.name == null) {
+                    t.name = "";
+                }
+                if (t.ticksLeft <= 0 || t.ticksLeft > t.intervalTicks) {
+                    t.ticksLeft = t.intervalTicks;
+                }
+                TASKS.add(t);
+            }
+        } catch (Exception e) {
+            LOGGER.warn("Не удалось загрузить задачи", e);
+        }
+    }
+}
