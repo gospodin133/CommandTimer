@@ -14,10 +14,12 @@ public class TimerScreen extends Screen {
     private static final int MAX_ROWS = 5;
 
     private TextFieldWidget commandField;
+    private TextFieldWidget nameField;
     private TextFieldWidget secondsField;
     private boolean repeat = false;
     private String error = "";
     private String savedCommand = "";
+    private String savedName = "";
     private String savedSeconds = "";
 
     public TimerScreen() {
@@ -38,16 +40,22 @@ public class TimerScreen extends Screen {
         commandField.setText(savedCommand);
         this.addDrawableChild(commandField);
 
-        secondsField = new TextFieldWidget(this.textRenderer, cx - 150, TOP + 24, 90, 20, Text.literal("Секунды"));
+        nameField = new TextFieldWidget(this.textRenderer, cx - 150, TOP + 24, 120, 20, Text.literal("Название"));
+        nameField.setMaxLength(24);
+        nameField.setPlaceholder(Text.literal("Название"));
+        nameField.setText(savedName);
+        this.addDrawableChild(nameField);
+
+        secondsField = new TextFieldWidget(this.textRenderer, cx - 26, TOP + 24, 56, 20, Text.literal("Сек"));
         secondsField.setMaxLength(6);
-        secondsField.setPlaceholder(Text.literal("Секунды"));
+        secondsField.setPlaceholder(Text.literal("Сек"));
         secondsField.setText(savedSeconds);
         this.addDrawableChild(secondsField);
 
         this.addDrawableChild(ButtonWidget.builder(repeatLabel(), b -> {
             repeat = !repeat;
             b.setMessage(repeatLabel());
-        }).dimensions(cx - 54, TOP + 24, 204, 20).build());
+        }).dimensions(cx + 34, TOP + 24, 116, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Добавить"), b -> addTask())
                 .dimensions(cx - 150, TOP + 48, 145, 20).build());
@@ -60,19 +68,22 @@ public class TimerScreen extends Screen {
             final TimerTask task = tasks.get(i);
             this.addDrawableChild(ButtonWidget.builder(Text.literal("X"), b -> {
                 tasks.remove(task);
+                CommandTimerClient.save();
                 rebuild();
-            }).dimensions(cx + 130, TOP + 88 + i * 20, 20, 18).build());
+            }).dimensions(cx + 130, TOP + 86 + i * 20, 20, 18).build());
         }
     }
 
     private void rebuild() {
         savedCommand = commandField.getText();
+        savedName = nameField.getText();
         savedSeconds = secondsField.getText();
         this.clearAndInit();
     }
 
     private void addTask() {
         String cmd = commandField.getText().trim();
+        String name = nameField.getText().trim();
         int sec;
         try {
             sec = Integer.parseInt(secondsField.getText().trim());
@@ -88,9 +99,11 @@ public class TimerScreen extends Screen {
             error = "Время: от 1 до 86400 секунд";
             return;
         }
-        CommandTimerClient.TASKS.add(new TimerTask(cmd, sec * 20, repeat));
+        CommandTimerClient.TASKS.add(new TimerTask(name, cmd, sec * 20, repeat));
+        CommandTimerClient.save();
         error = "";
         savedCommand = "";
+        savedName = "";
         savedSeconds = "";
         this.clearAndInit();
     }
@@ -108,16 +121,21 @@ public class TimerScreen extends Screen {
 
         List<TimerTask> tasks = CommandTimerClient.TASKS;
         if (tasks.isEmpty()) {
-            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Задач пока нет"), cx, TOP + 92, 0xFFAAAAAA);
+            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Задач пока нет"), cx, TOP + 90, 0xFFAAAAAA);
             return;
         }
-        for (int i = 0; i < Math.min(MAX_ROWS, tasks.size()); i++) {
+        int shown = Math.min(MAX_ROWS, tasks.size());
+        for (int i = 0; i < shown; i++) {
             TimerTask t = tasks.get(i);
-            int secs = t.ticksLeft / 20;
-            String time = (secs / 60) + ":" + String.format("%02d", secs % 60);
-            String line = (t.repeat ? "↻ " : "") + time + "  " + t.text;
+            String time = CommandTimerClient.formatTime(t.ticksLeft);
+            String label = (t.name != null && !t.name.isBlank()) ? t.name + " (" + t.text + ")" : t.text;
+            String line = time + "  " + label + (t.repeat ? "  [повтор]" : "");
             line = this.textRenderer.trimToWidth(line, 270);
-            context.drawTextWithShadow(this.textRenderer, line, cx - 150, TOP + 93 + i * 20, 0xFFFFFFFF);
+            context.drawTextWithShadow(this.textRenderer, line, cx - 150, TOP + 91 + i * 20, 0xFFFFFFFF);
+        }
+        if (tasks.size() > shown) {
+            context.drawCenteredTextWithShadow(this.textRenderer,
+                    Text.literal("и ещё " + (tasks.size() - shown)), cx, TOP + 91 + shown * 20, 0xFFAAAAAA);
         }
     }
 
@@ -125,4 +143,4 @@ public class TimerScreen extends Screen {
     public boolean shouldPause() {
         return false;
     }
-}
+                                           }
