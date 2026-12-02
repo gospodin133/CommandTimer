@@ -1,153 +1,146 @@
 package com.commandtimer;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.reflect.TypeToken;
-import com.mojang.brigadier.Command;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.commandtimer.CommandTimerClient.TimerTask;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.text.Text;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 
-public class CommandTimerClient implements ClientModInitializer {
-    private static final Logger LOGGER = LoggerFactory.getLogger("commandtimer");
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+public class TimerScreen extends Screen {
+    private static final int TOP = 28;
+    private static final int MAX_ROWS = 5;
 
-    public static final List<TimerTask> TASKS = new ArrayList<>();
+    private TextFieldWidget commandField;
+    private TextFieldWidget nameField;
+    private TextFieldWidget secondsField;
+    private boolean repeat = false;
+    private String error = "";
+    private String savedCommand = "";
+    private String savedName = "";
+    private String savedSeconds = "";
 
-    public static class TimerTask {
-        public String name;
-        public String text;
-        public int intervalTicks;
-        public boolean repeat;
-        public int ticksLeft;
+    public TimerScreen() {
+        super(Text.literal("Таймер команд"));
+    }
 
-        public TimerTask(String name, String text, int intervalTicks, boolean repeat) {
-            this.name = name;
-            this.text = text;
-            this.intervalTicks = intervalTicks;
-            this.repeat = repeat;
-            this.ticksLeft = intervalTicks;
+    private Text repeatLabel() {
+        return Text.literal(repeat ? "Повторять: да" : "Повторять: нет");
+    }
+
+    @Override
+    protected void init() {
+        int cx = this.width / 2;
+
+        commandField = new TextFieldWidget(this.textRenderer, cx - 150, TOP, 300, 20, Text.literal("Команда"));
+        commandField.setMaxLength(256);
+        commandField.setPlaceholder(Text.literal("Команда, например /home"));
+        commandField.setText(savedCommand);
+        this.addDrawableChild(commandField);
+
+        nameField = new TextFieldWidget(this.textRenderer, cx - 150, TOP + 24, 120, 20, Text.literal("Название"));
+        nameField.setMaxLength(24);
+        nameField.setPlaceholder(Text.literal("Название"));
+        nameField.setText(savedName);
+        this.addDrawableChild(nameField);
+
+        secondsField = new TextFieldWidget(this.textRenderer, cx - 26, TOP + 24, 56, 20, Text.literal("Сек"));
+        secondsField.setMaxLength(6);
+        secondsField.setPlaceholder(Text.literal("Сек"));
+        secondsField.setText(savedSeconds);
+        this.addDrawableChild(secondsField);
+
+        this.addDrawableChild(ButtonWidget.builder(repeatLabel(), b -> {
+            repeat = !repeat;
+            b.setMessage(repeatLabel());
+        }).dimensions(cx + 34, TOP + 24, 116, 20).build());
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Добавить"), b -> addTask())
+                .dimensions(cx - 150, TOP + 48, 145, 20).build());
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> this.close())
+                .dimensions(cx + 5, TOP + 48, 145, 20).build());
+
+        List<TimerTask> tasks = CommandTimerClient.TASKS;
+        for (int i = 0; i < Math.min(MAX_ROWS, tasks.size()); i++) {
+            final TimerTask task = tasks.get(i);
+            this.addDrawableChild(ButtonWidget.builder(Text.literal("X"), b -> {
+                tasks.remove(task);
+                CommandTimerClient.save();
+                rebuild();
+            }).dimensions(cx + 130, TOP + 86 + i * 20, 20, 18).build());
+        }
+    }
+
+    private void rebuild() {
+        savedCommand = commandField.getText();
+        savedName = nameField.getText();
+        savedSeconds = secondsField.getText();
+        this.clearAndInit();
+    }
+
+    private void addTask() {
+        String cmd = commandField.getText().trim();
+        String name = nameField.getText().trim();
+        int sec;
+        try {
+            sec = Integer.parseInt(secondsField.getText().trim());
+        } catch (NumberFormatException e) {
+            error = "Время нужно вписать целым числом секунд";
+            return;
+        }
+        if (cmd.isEmpty()) {
+            error = "Впиши команду";
+            return;
+        }
+        if (sec < 1 || sec > 86400) {
+            error = "Время: от 1 до 86400 секунд";
+            return;
+        }
+        CommandTimerClient.TASKS.add(new TimerTask(name, cmd, sec * 20, repeat));
+        CommandTimerClient.save();
+        error = "";
+        savedCommand = "";
+        savedName = "";
+        savedSeconds = "";
+        this.clearAndInit();
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.render(context, mouseX, mouseY, delta);
+        int cx = this.width / 2;
+
+        context.drawCenteredTextWithShadow(this.textRenderer, this.title, cx, 12, 0xFFFFFFFF);
+
+        if (!error.isEmpty()) {
+            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(error), cx, TOP + 74, 0xFFFF5555);
         }
 
-        public String displayName() {
-            return (name != null && !name.isBlank()) ? name : text;
+        List<TimerTask> tasks = CommandTimerClient.TASKS;
+        if (tasks.isEmpty()) {
+            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Задач пока нет"), cx, TOP + 90, 0xFFAAAAAA);
+            return;
+        }
+        int shown = Math.min(MAX_ROWS, tasks.size());
+        for (int i = 0; i < shown; i++) {
+            TimerTask t = tasks.get(i);
+            String time = CommandTimerClient.formatTime(t.ticksLeft);
+            String label = (t.name != null && !t.name.isBlank()) ? t.name + " (" + t.text + ")" : t.text;
+            String line = time + "  " + label + (t.repeat ? "  [повтор]" : "");
+            line = this.textRenderer.trimToWidth(line, 270);
+            context.drawTextWithShadow(this.textRenderer, line, cx - 150, TOP + 91 + i * 20, 0xFFFFFFFF);
+        }
+        if (tasks.size() > shown) {
+            context.drawCenteredTextWithShadow(this.textRenderer,
+                    Text.literal("и ещё " + (tasks.size() - shown)), cx, TOP + 91 + shown * 20, 0xFFAAAAAA);
         }
     }
 
     @Override
-    public void onInitializeClient() {
-        load();
-
-        ClientTickEvents.END_CLIENT_TICK.register(CommandTimerClient::tick);
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> save());
-        HudRenderCallback.EVENT.register((context, tickCounter) -> TimerHud.render(context));
-
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-                dispatcher.register(ClientCommandManager.literal("ctimer").executes(ctx -> {
-                    MinecraftClient mc = ctx.getSource().getClient();
-                    mc.send(() -> mc.setScreen(new TimerScreen()));
-                    return Command.SINGLE_SUCCESS;
-                })));
+    public boolean shouldPause() {
+        return false;
     }
-
-    private static void tick(MinecraftClient client) {
-        ClientPlayNetworkHandler handler = client.getNetworkHandler();
-        if (client.player == null || handler == null || TASKS.isEmpty()) {
-            return;
-        }
-        boolean changed = false;
-        Iterator<TimerTask> it = TASKS.iterator();
-        while (it.hasNext()) {
-            TimerTask t = it.next();
-            t.ticksLeft--;
-            if (t.ticksLeft > 0) {
-                continue;
-            }
-            send(handler, t.text);
-            if (t.repeat) {
-                t.ticksLeft = t.intervalTicks;
-            } else {
-                it.remove();
-                changed = true;
-            }
-        }
-        if (changed) {
-            save();
-        }
     }
-
-    private static void send(ClientPlayNetworkHandler handler, String text) {
-        if (text.startsWith("/")) {
-            handler.sendChatCommand(text.substring(1));
-        } else {
-            handler.sendChatMessage(text);
-        }
-    }
-
-    public static String formatTime(int ticks) {
-        int s = Math.max(0, (ticks + 19) / 20);
-        int h = s / 3600;
-        int m = (s % 3600) / 60;
-        int sec = s % 60;
-        if (h > 0) {
-            return String.format("%d:%02d:%02d", h, m, sec);
-        }
-        return String.format("%d:%02d", m, sec);
-    }
-
-    private static Path file() {
-        return FabricLoader.getInstance().getConfigDir().resolve("commandtimer.json");
-    }
-
-    public static void save() {
-        try {
-            Files.writeString(file(), GSON.toJson(TASKS), StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            LOGGER.warn("Не удалось сохранить задачи", e);
-        }
-    }
-
-    private static void load() {
-        Path f = file();
-        if (!Files.exists(f)) {
-            return;
-        }
-        try {
-            List<TimerTask> loaded = GSON.fromJson(
-                    Files.readString(f, StandardCharsets.UTF_8),
-                    new TypeToken<List<TimerTask>>() {}.getType());
-            if (loaded == null) {
-                return;
-            }
-            for (TimerTask t : loaded) {
-                if (t == null || t.text == null || t.intervalTicks < 20) {
-                    continue;
-                }
-                if (t.name == null) {
-                    t.name = "";
-                }
-                if (t.ticksLeft <= 0 || t.ticksLeft > t.intervalTicks) {
-                    t.ticksLeft = t.intervalTicks;
-                }
-                TASKS.add(t);
-            }
-        } catch (Exception e) {
-            LOGGER.warn("Не удалось загрузить задачи", e);
-        }
-    }
-}
