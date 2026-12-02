@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "commandtimer",
+  "version": "${version}",
+  "name": "Command Timer",
+  "description": "Меню, в котором можно запланировать отправку команды или сообщения в чат по таймеру.",
+  "authors": ["gospodin133"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.commandtimer.CommandTimerClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
