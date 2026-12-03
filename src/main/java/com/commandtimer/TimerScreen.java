@@ -58,10 +58,14 @@ public class TimerScreen extends Screen {
         }).dimensions(cx + 34, TOP + 24, 116, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Добавить"), b -> addTask())
-                .dimensions(cx - 150, TOP + 48, 145, 20).build());
+                .dimensions(cx - 150, TOP + 48, 96, 20).build());
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Меню"),
+                        b -> this.client.setScreen(new MainMenuScreen()))
+                .dimensions(cx - 48, TOP + 48, 96, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> this.close())
-                .dimensions(cx + 5, TOP + 48, 145, 20).build());
+                .dimensions(cx + 54, TOP + 48, 96, 20).build());
 
         List<TimerTask> tasks = CommandTimerClient.TASKS;
         for (int i = 0; i < Math.min(MAX_ROWS, tasks.size()); i++) {
@@ -143,4 +147,4 @@ public class TimerScreen extends Screen {
     public boolean shouldPause() {
         return false;
     }
-    }
+                                               }
