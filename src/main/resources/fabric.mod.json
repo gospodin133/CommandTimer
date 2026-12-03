@@ -3,14 +3,15 @@
   "id": "commandtimer",
   "version": "${version}",
   "name": "Command Timer",
-  "description": "Таймер команд и миссии на добычу блоков.",
+  "description": "Таймер команд, миссии на добычу блоков и общее меню.",
   "authors": ["gospodin133"],
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
     "client": [
       "com.commandtimer.CommandTimerClient",
-      "com.commandtimer.MissionClient"
+      "com.commandtimer.MissionClient",
+      "com.commandtimer.MenuClient"
     ]
   },
   "depends": {
