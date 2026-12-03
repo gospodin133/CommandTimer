@@ -62,6 +62,12 @@ public class MainMenuScreen extends Screen {
                 MainMenuScreen::missionIcon,
                 MissionScreen::new));
 
+        entries.add(new Entry("Склад",
+                () -> "Запомнено: " + StorageClient.BOXES.size(),
+                () -> StorageClient.query.isEmpty() ? "" : "Поиск: " + StorageClient.query,
+                () -> new ItemStack(Items.CHEST),
+                StorageScreen::new));
+
         // Новые карточки добавляются сюда, по одной строке на карточку
     }
 
@@ -73,15 +79,16 @@ public class MainMenuScreen extends Screen {
     @Override
     protected void init() {
         int n = entries.size();
-        int rows = (n + PER_ROW - 1) / PER_ROW;
+        int perRow = Math.max(1, Math.min(PER_ROW, (this.width - 10 + GAP) / (CW + GAP)));
+        int rows = (n + perRow - 1) / perRow;
         int totalH = rows * CH + (rows - 1) * GAP;
         int top = Math.max(34, (this.height - totalH) / 2 - 6);
 
         for (int i = 0; i < n; i++) {
             Entry e = entries.get(i);
-            int row = i / PER_ROW;
-            int col = i % PER_ROW;
-            int inRow = Math.min(PER_ROW, n - row * PER_ROW);
+            int row = i / perRow;
+            int col = i % perRow;
+            int inRow = Math.min(perRow, n - row * perRow);
             int rowW = inRow * CW + (inRow - 1) * GAP;
             int x = (this.width - rowW) / 2 + col * (CW + GAP);
             int y = top + row * (CH + GAP);
@@ -150,4 +157,4 @@ public class MainMenuScreen extends Screen {
     public boolean shouldPause() {
         return false;
     }
-                                                   }
+                       }
