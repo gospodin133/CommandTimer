@@ -3,12 +3,15 @@
   "id": "commandtimer",
   "version": "${version}",
   "name": "Command Timer",
-  "description": "Меню, в котором можно запланировать отправку команды или сообщения в чат по таймеру.",
+  "description": "Таймер команд и миссии на добычу блоков.",
   "authors": ["gospodin133"],
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "client": ["com.commandtimer.CommandTimerClient"]
+    "client": [
+      "com.commandtimer.CommandTimerClient",
+      "com.commandtimer.MissionClient"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.18.4",
