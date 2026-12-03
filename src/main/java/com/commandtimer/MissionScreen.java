@@ -63,9 +63,12 @@ public class MissionScreen extends Screen {
                 .dimensions(cx - 54, 148, 204, 20).build());
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Список миссий"),
                         b -> this.client.setScreen(new MissionListScreen()))
-                .dimensions(cx - 150, 172, 145, 20).build());
+                .dimensions(cx - 150, 172, 96, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Меню"),
+                        b -> this.client.setScreen(new MainMenuScreen()))
+                .dimensions(cx - 48, 172, 96, 20).build());
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> this.close())
-                .dimensions(cx + 5, 172, 145, 20).build());
+                .dimensions(cx + 54, 172, 96, 20).build());
 
         refreshResults();
     }
@@ -167,4 +170,4 @@ public class MissionScreen extends Screen {
     public boolean shouldPause() {
         return false;
     }
-          }
+    }
