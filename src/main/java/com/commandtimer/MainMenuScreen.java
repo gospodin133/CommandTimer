@@ -67,7 +67,13 @@ public class MainMenuScreen extends Screen {
                 () -> StorageClient.query.isEmpty() ? "" : "Поиск: " + StorageClient.query,
                 () -> new ItemStack(Items.CHEST),
                 StorageScreen::new));
-
+        
+        entries.add(new Entry("Авто-торговля",
+                () -> "Сделок: " + AutoTradeClient.DEALS.size(),
+                () -> AutoTradeClient.enabled ? "Включена" : "Выключена",
+                () -> new ItemStack(Items.EMERALD),
+                AutoTradeScreen::new));
+        
         // Новые карточки добавляются сюда, по одной строке на карточку
     }
 
