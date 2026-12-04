@@ -3,7 +3,7 @@
   "id": "commandtimer",
   "version": "${version}",
   "name": "Command Timer",
-  "description": "Таймер команд, миссии, склад и общее меню.",
+  "description": "Таймер команд, миссии, склад, авто-торговля и общее меню.",
   "authors": ["gospodin133"],
   "license": "MIT",
   "environment": "client",
@@ -12,7 +12,8 @@
       "com.commandtimer.CommandTimerClient",
       "com.commandtimer.MissionClient",
       "com.commandtimer.MenuClient",
-      "com.commandtimer.StorageClient"
+      "com.commandtimer.StorageClient",
+      "com.commandtimer.AutoTradeClient"
     ]
   },
   "depends": {
