@@ -73,6 +73,12 @@ public class MainMenuScreen extends Screen {
                 () -> AutoTradeClient.enabled ? "Включена" : "Выключена",
                 () -> new ItemStack(Items.EMERALD),
                 AutoTradeScreen::new));
+ 
+        entries.add(new Entry("Страж",
+                () -> "Защита: " + GuardClient.MOBS.size() + " мобов",
+                () -> GuardClient.protect ? "Защита включена" : "Защита выключена",
+                () -> new ItemStack(Items.SHIELD),
+                GuardScreen::new));
         
         // Новые карточки добавляются сюда, по одной строке на карточку
     }
