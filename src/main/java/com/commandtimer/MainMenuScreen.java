@@ -80,6 +80,12 @@ public class MainMenuScreen extends Screen {
                 () -> new ItemStack(Items.SHIELD),
                 GuardScreen::new));
         
+        entries.add(new Entry("Шахтёр",
+                () -> "Инструмент: " + (MinerClient.autoTool ? "вкл" : "выкл"),
+                () -> "Мусор: " + (MinerClient.autoTrash ? "вкл" : "выкл"),
+                () -> new ItemStack(Items.NETHERITE_PICKAXE),
+                MinerScreen::new));
+        
         // Новые карточки добавляются сюда, по одной строке на карточку
     }
 
