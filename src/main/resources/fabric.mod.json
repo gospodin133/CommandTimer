@@ -3,7 +3,7 @@
   "id": "commandtimer",
   "version": "${version}",
   "name": "Command Timer",
-  "description": "Таймер команд, миссии, склад, авто-торговля, страж, шахтёр и общее меню.",
+  "description": "Таймер команд, миссии, склад, авто-торговля, страж, шахтёр, музыка и общее меню.",
   "authors": ["gospodin133"],
   "license": "MIT",
   "environment": "client",
@@ -15,7 +15,8 @@
       "com.commandtimer.StorageClient",
       "com.commandtimer.AutoTradeClient",
       "com.commandtimer.GuardClient",
-      "com.commandtimer.MinerClient"
+      "com.commandtimer.MinerClient",
+      "com.commandtimer.MusicClient"
     ]
   },
   "depends": {
