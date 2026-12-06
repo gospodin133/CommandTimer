@@ -617,4 +617,9 @@ public class MusicClient implements ClientModInitializer {
             if (!PLAYLISTS.isEmpty()) {
                 selPl = 0;
                             }
-                
+                        } catch (Exception e) {
+            LOGGER.warn("Не удалось загрузить музыку", e);
+        }
+    }
+}
+
