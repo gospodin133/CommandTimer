@@ -86,6 +86,12 @@ public class MainMenuScreen extends Screen {
                 () -> new ItemStack(Items.NETHERITE_PICKAXE),
                 MinerScreen::new));
         
+        entries.add(new Entry("Музыка",
+                () -> "Треков: " + MusicClient.TRACKS.size(),
+                () -> MusicClient.playing && MusicClient.current != null ? "Играет: " + MusicClient.current.title : "Остановлено",
+                () -> new ItemStack(Items.JUKEBOX),
+                MusicScreen::new));
+        
         // Новые карточки добавляются сюда, по одной строке на карточку
     }
 
