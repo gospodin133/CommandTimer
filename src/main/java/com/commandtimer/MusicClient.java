@@ -616,5 +616,5 @@ public class MusicClient implements ClientModInitializer {
             }
             if (!PLAYLISTS.isEmpty()) {
                 selPl = 0;
-  }
-          
+                            }
+                
