@@ -92,6 +92,12 @@ public class MainMenuScreen extends Screen {
                 () -> new ItemStack(Items.JUKEBOX),
                 MusicScreen::new));
         
+        entries.add(new Entry("Эффекты",
+                () -> "Аура: " + (FxClient.cfg.auraOn ? FxClient.AURA_NAMES[FxClient.cfg.auraType] : "выкл"),
+                () -> "Зум: клавиша C",
+                () -> new ItemStack(Items.CHERRY_LEAVES),
+                FxScreen::new));
+        
         // Новые карточки добавляются сюда, по одной строке на карточку
     }
 
