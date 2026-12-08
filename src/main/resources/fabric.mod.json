@@ -3,7 +3,7 @@
   "id": "commandtimer",
   "version": "${version}",
   "name": "Command Timer",
-  "description": "Таймер команд, миссии, склад, авто-торговля, страж, шахтёр, музыка, эффекты, концерт, созвездие и общее меню.",
+  "description": "Таймер команд, миссии, склад, авто-торговля, страж, шахтёр, музыка, эффекты, концерт, созвездие, питомец, справка и общее меню.",
   "authors": ["gospodin133"],
   "license": "MIT",
   "environment": "client",
@@ -19,7 +19,9 @@
       "com.commandtimer.MusicClient",
       "com.commandtimer.FxClient",
       "com.commandtimer.ConcertClient",
-      "com.commandtimer.GalaxyClient"
+      "com.commandtimer.GalaxyClient",
+      "com.commandtimer.SparkClient",
+      "com.commandtimer.HelpClient"
     ]
   },
   "depends": {
