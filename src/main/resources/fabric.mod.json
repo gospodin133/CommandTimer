@@ -21,7 +21,8 @@
       "com.commandtimer.ConcertClient",
       "com.commandtimer.GalaxyClient",
       "com.commandtimer.SparkClient",
-      "com.commandtimer.HelpClient"
+      "com.commandtimer.HelpClient",
+      "com.commandtimer.MacroClient"
     ]
   },
   "depends": {
