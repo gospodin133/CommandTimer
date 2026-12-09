@@ -98,6 +98,13 @@ public class MainMenuScreen extends Screen {
                 () -> new ItemStack(Items.CHERRY_LEAVES),
                 FxScreen::new));
         
+        entries.add(new Entry("Макрос",
+                () -> "Записей: " + MacroClient.RECS.size(),
+                () -> MacroClient.state == MacroClient.REC ? "Идёт запись"
+                        : (MacroClient.state == MacroClient.PLAY ? "Воспроизведение" : "Клавиша G: стоп"),
+                () -> new ItemStack(Items.COMMAND_BLOCK),
+                MacroScreen::new));
+        
         // Новые карточки добавляются сюда, по одной строке на карточку
     }
 
