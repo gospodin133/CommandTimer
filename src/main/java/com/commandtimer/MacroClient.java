@@ -71,6 +71,7 @@ public class MacroClient implements ClientModInitializer {
     private static double sz;
     private static String sdim = "";
     private static int lastKeys;
+    private static int pauseTicks;
     private static float lastHp = -1f;
     private static KeyBinding stopKey;
 
@@ -225,6 +226,7 @@ public class MacroClient implements ClientModInitializer {
                 return;
             }
             lastHp = c.player.getHealth();
+            pauseTicks = 0;
             if (pending == REC) {
                 K_BUF.clear();
                 Y_BUF.clear();
@@ -261,9 +263,14 @@ public class MacroClient implements ClientModInitializer {
 
         if (state == PLAY && playing != null) {
             if (c.currentScreen != null) {
-                abort(c, "Остановлено: открылось окно");
+                if (++pauseTicks > 600) {
+                    pauseTicks = 0;
+                    abort(c, "Остановлено: окно открыто слишком долго");
+                }
                 return;
             }
+            pauseTicks = 0;
+
             float hp = c.player.getHealth();
             if (stopOnHurt && lastHp >= 0f && hp < lastHp - 0.4f) {
                 abort(c, "Остановлено: ты получил урон");
@@ -376,4 +383,4 @@ public class MacroClient implements ClientModInitializer {
             LOGGER.warn("Не удалось загрузить макросы", e);
         }
     }
-            }
+    }
