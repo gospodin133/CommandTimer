@@ -65,8 +65,8 @@ public class PvpClient implements ClientModInitializer {
     private static int spState;
     private static int spTimer;
     private static int spPrev;
+    private static int spOriginSlot = -1;
     private static int spCooldown;
-    private static boolean spAttackHeld = false;
 
     private static int maceRestore;
     private static int macePrev;
@@ -145,16 +145,28 @@ public class PvpClient implements ClientModInitializer {
         }
     }
 
+    private static int resolveReturnSlot(PlayerInventory inv, int candidate, int fallback) {
+        if (candidate >= 0 && candidate < 9 && !isSpear(inv.getStack(candidate))) {
+            return candidate;
+        }
+        if (fallback >= 0 && fallback < 9 && !isSpear(inv.getStack(fallback))) {
+            return fallback;
+        }
+        for (int i = 0; i < 9; i++) {
+            if (!isSpear(inv.getStack(i))) {
+                return i;
+            }
+        }
+        return candidate >= 0 ? candidate : 0;
+    }
+
     // ---------- главный тик ----------
 
     private static void tick(MinecraftClient c) {
         if (c.player == null || c.world == null || c.interactionManager == null) {
-            if (spAttackHeld && c.options != null) {
-                c.options.attackKey.setPressed(false);
-                spAttackHeld = false;
-            }
             lastSlot = -1;
             spState = 0;
+            spOriginSlot = -1;
             maceRestore = 0;
             pearlRestore = 0;
             pearlSwapSlot = -1;
@@ -223,11 +235,11 @@ public class PvpClient implements ClientModInitializer {
 
         // копьё
         if (!spearOn || !combat) {
-            if (spAttackHeld) {
-                c.options.attackKey.setPressed(false);
-                spAttackHeld = false;
+            if (spState != 0 && spOriginSlot >= 0) {
+                inv.setSelectedSlot(resolveReturnSlot(inv, spOriginSlot, spPrev));
             }
             spState = 0;
+            spOriginSlot = -1;
             lastSlot = inv.getSelectedSlot();
             return;
         }
@@ -242,9 +254,10 @@ public class PvpClient implements ClientModInitializer {
             } else if (lastSlot >= 0 && sel != lastSlot) {
                 ItemStack st = inv.getStack(sel);
                 if (isSpear(st) && lunge(st) >= minLunge) {
+                    spOriginSlot = !isSpear(inv.getStack(lastSlot)) ? lastSlot : resolveReturnSlot(inv, spOriginSlot, lastSlot);
+                    spPrev = spOriginSlot;
                     spState = 1;
-                    spTimer = Math.max(2, d1);
-                    spPrev = lastSlot;
+                    spTimer = Math.max(1, d1);
                 }
             }
             if (spState == 0) {
@@ -252,24 +265,18 @@ public class PvpClient implements ClientModInitializer {
             }
         } else if (spState == 1) {
             if (--spTimer <= 0) {
-                c.options.attackKey.setPressed(true);
-                spAttackHeld = true;
+                KeyBinding.onKeyPressed(KeyBindingHelper.getBoundKeyOf(c.options.attackKey));
                 spState = 2;
-                spTimer = 2;
-            }
-        } else if (spState == 2) {
-            if (--spTimer <= 0) {
-                c.options.attackKey.setPressed(false);
-                spAttackHeld = false;
-                spState = 3;
-                spTimer = Math.max(4, d2);
+                spTimer = Math.max(1, d2);
             }
         } else {
             if (--spTimer <= 0) {
-                inv.setSelectedSlot(spPrev);
+                int returnSlot = resolveReturnSlot(inv, spOriginSlot, spPrev);
+                inv.setSelectedSlot(returnSlot);
                 spState = 0;
+                spOriginSlot = -1;
                 spCooldown = 6;
-                lastSlot = spPrev;
+                lastSlot = returnSlot;
             }
         }
     }
@@ -345,7 +352,7 @@ public class PvpClient implements ClientModInitializer {
             spearOn = d.spearOn;
             minLunge = d.minLunge;
             d1 = Math.max(1, d.d1);
-            d2 = Math.max(2, d.d2);
+            d2 = Math.max(2, d2);
             maceOn = d.maceOn;
             maceFall = d.maceFall;
             pearlOn = d.pearlOn;
