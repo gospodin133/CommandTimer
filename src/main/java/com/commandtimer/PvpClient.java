@@ -15,7 +15,7 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.component.type.ItemEnchantmentsComponent;
 import net.minecraft.enchantment.Enchantment;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -66,6 +66,7 @@ public class PvpClient implements ClientModInitializer {
     private static int spTimer;
     private static int spPrev;
     private static int spCooldown;
+    private static boolean spAttackHeld = false;
 
     private static int maceRestore;
     private static int macePrev;
@@ -148,6 +149,10 @@ public class PvpClient implements ClientModInitializer {
 
     private static void tick(MinecraftClient c) {
         if (c.player == null || c.world == null || c.interactionManager == null) {
+            if (spAttackHeld && c.options != null) {
+                c.options.attackKey.setPressed(false);
+                spAttackHeld = false;
+            }
             lastSlot = -1;
             spState = 0;
             maceRestore = 0;
@@ -197,7 +202,7 @@ public class PvpClient implements ClientModInitializer {
         if (combat && maceOn && maceRestore == 0 && maceCd <= 0 && !busy
                 && !c.player.isOnGround() && c.player.fallDistance >= maceFall
                 && c.crosshairTarget instanceof EntityHitResult eh
-                && eh.getEntity() instanceof PlayerEntity target
+                && eh.getEntity() instanceof LivingEntity target
                 && target != c.player && target.isAlive()) {
             int mi = -1;
             for (int i = 0; i < 9; i++) {
@@ -211,13 +216,17 @@ public class PvpClient implements ClientModInitializer {
                 inv.setSelectedSlot(mi);
                 c.interactionManager.attackEntity(c.player, target);
                 c.player.swingHand(Hand.MAIN_HAND);
-                maceRestore = 3;
+                maceRestore = 4;
                 maceCd = 12;
             }
         }
 
         // копьё
         if (!spearOn || !combat) {
+            if (spAttackHeld) {
+                c.options.attackKey.setPressed(false);
+                spAttackHeld = false;
+            }
             spState = 0;
             lastSlot = inv.getSelectedSlot();
             return;
@@ -234,7 +243,7 @@ public class PvpClient implements ClientModInitializer {
                 ItemStack st = inv.getStack(sel);
                 if (isSpear(st) && lunge(st) >= minLunge) {
                     spState = 1;
-                    spTimer = d1;
+                    spTimer = Math.max(2, d1);
                     spPrev = lastSlot;
                 }
             }
@@ -243,9 +252,17 @@ public class PvpClient implements ClientModInitializer {
             }
         } else if (spState == 1) {
             if (--spTimer <= 0) {
-                KeyBinding.onKeyPressed(KeyBindingHelper.getBoundKeyOf(c.options.attackKey));
+                c.options.attackKey.setPressed(true);
+                spAttackHeld = true;
                 spState = 2;
-                spTimer = d2;
+                spTimer = 2;
+            }
+        } else if (spState == 2) {
+            if (--spTimer <= 0) {
+                c.options.attackKey.setPressed(false);
+                spAttackHeld = false;
+                spState = 3;
+                spTimer = Math.max(4, d2);
             }
         } else {
             if (--spTimer <= 0) {
