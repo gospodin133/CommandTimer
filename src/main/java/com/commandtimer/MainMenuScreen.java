@@ -105,12 +105,6 @@ public class MainMenuScreen extends Screen {
                 () -> new ItemStack(Items.COMMAND_BLOCK),
                 MacroScreen::new));
         
-        entries.add(new Entry("ПвП",
-                () -> "Копьё: " + (PvpClient.spearOn ? "вкл" : "выкл"),
-                () -> "Булава: " + (PvpClient.maceOn ? "вкл" : "выкл"),
-                () -> new ItemStack(Items.ENDER_PEARL),
-                PvpScreen::new));
-        
         // Новые карточки добавляются сюда, по одной строке на карточку
     }
 
