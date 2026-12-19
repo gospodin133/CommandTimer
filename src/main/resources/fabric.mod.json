@@ -22,8 +22,7 @@
       "com.commandtimer.GalaxyClient",
       "com.commandtimer.SparkClient",
       "com.commandtimer.HelpClient",
-      "com.commandtimer.MacroClient",
-      "com.commandtimer.PvpClient"
+      "com.commandtimer.MacroClient"
     ]
   },
   "depends": {
